@@ -10,7 +10,8 @@
  * - IS Track: 30 credits
  *   - Prereq (0 cr): Prog Lang 6, Data Struct 3
  *   - Track Required (6 cr): Computer Network (3 cr) + Choose 1 from 4 (Prod, Mkt, Fin, HR) = 3 cr
- *   - Track Elective (9 cr): Choose 3 from 9 (BI, Multimedia, Blockchain, CyberSec, Crypto, EC, Mobile, Health, SWE Process)
+ *   - Track Elective (9 cr): Choose 3 from 10 (BI, Multimedia, Blockchain, CyberSec, Crypto, Intel IS, EC, Mobile, ERP, SWE Process)
+ *     (revised table V115.12.17 still labels this pool 九選三 although it lists 10 courses)
  *   - Free Elective (3 cr): IM graduate course or MT internship (max 3 cr)
  */
 
@@ -165,9 +166,10 @@ export const SYS_TRACK_ELECTIVES: readonly CurriculumCourse[] = [
   cc(["IM5038", "IM5038", "進階區塊鏈應用與隱私防護", 3, "上", "週三 2、3、4 節"]),
   cc(["IM6055", "IM6055", "電腦網路安全", 3, "上", "週五 6、7、8 節"]),
   cc(["IM5041", "IM5041", "現代與後量子密碼學導論", 3, "上", "週五 2、3、4 節"]),
+  cc(["IM7082", "IM7082", "智慧型資訊系統", 3, "上", "週三 2、3、4 節"]),
   cc(["IM5002", "IM5002", "電子商務技術", 3, "下", "週一 2、3、4 節"]),
   cc(["IM5012", "IM5012", "行動網路技術與應用", 3, "下", "週四 2、3、4 節"]),
-  cc(["IM5021-s", "IM5021", "智慧醫療", 3, "下", "週四 6、7、8 節"]),
+  cc(["IM5006", "IM5006", "ERP 程式設計", 3, "下", "週二 6、7、8 節"]),
   cc(["IM5030", "IM5030", "軟體流程與專案管理", 3, "下", "週三 2、3、4 節"]),
 ];
 
