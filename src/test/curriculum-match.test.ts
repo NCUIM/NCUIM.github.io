@@ -69,6 +69,20 @@ describe("matchCisToCurriculum", () => {
     expect(ids).not.toContain("IM_FREE");
   });
 
+  it("matches synced 智慧型資訊系統 to the sys-track elective instead of IM_FREE", () => {
+    const cis = mkCis({ classNo: "IM7082-*", name: "智慧型資訊系統" });
+    const ids = matchCisToCurriculum([cis], TRACK_CONFIGS.sys, "sys");
+    expect(ids).toContain("IM7082");
+    expect(ids).not.toContain("IM_FREE");
+  });
+
+  it("counts synced 智慧醫療 as a sys-track free elective after its removal from the elective pool", () => {
+    const cis = mkCis({ classNo: "IM5021", name: "智慧醫療" });
+    const ids = matchCisToCurriculum([cis], TRACK_CONFIGS.sys, "sys");
+    expect(ids).not.toContain("IM5021-s");
+    expect(ids).toContain("IM_FREE");
+  });
+
   it("returns an empty list when nothing matches", () => {
     const cis = mkCis({ classNo: "LA1001", name: "大一國文" });
     const ids = matchCisToCurriculum([cis], TRACK_CONFIGS.sys, "sys");

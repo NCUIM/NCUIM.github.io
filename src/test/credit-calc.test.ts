@@ -74,6 +74,30 @@ describe("NCUIM 115 Master's Curriculum Rules", () => {
     expect(res.sectionResults["sys-free"].isMet).toBe(true);
   });
 
+  it("should list the IS Track electives from the revised V115.12.17 table", () => {
+    expect(SYS_TRACK_ELECTIVES.map((c) => c.code)).toEqual([
+      "IM5008",
+      "IM5022",
+      "IM5038",
+      "IM6055",
+      "IM5041",
+      "IM7082",
+      "IM5002",
+      "IM5012",
+      "IM5006",
+      "IM5030",
+    ]);
+    // 智慧醫療 (IM5021) was dropped from the IS Track pool but stays a Management Track elective
+    expect(SYS_TRACK_ELECTIVES.some((c) => c.code === "IM5021")).toBe(false);
+    expect(MGMT_TRACK_ELECTIVES.some((c) => c.code === "IM5021")).toBe(true);
+  });
+
+  it("should count the newly added IS electives toward the 9-credit elective requirement", () => {
+    const res = calculateTrackCredits("sys", ["IM7082", "IM5006", "IM5008"]);
+    expect(res.sectionResults["sys-elect"].earned).toBe(9);
+    expect(res.sectionResults["sys-elect"].isMet).toBe(true);
+  });
+
   it("should not count prerequisite courses into graduation credit total", () => {
     const selectedIds = ["pre-db", "pre-sa", "pre-econ", "pre-acct"];
     const res = calculateTrackCredits("mgmt", selectedIds);
@@ -118,7 +142,7 @@ describe("NCUIM 115 Master's Curriculum Rules", () => {
       "IM6082-s",
       "IM6069-s",
       "IM7065-s",
-      // All 9 Electives (27 cr)
+      // All 10 Electives (30 cr)
       ...SYS_TRACK_ELECTIVES.map((c) => c.id),
     ];
 
