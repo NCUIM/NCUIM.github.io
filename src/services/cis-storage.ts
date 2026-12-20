@@ -1,4 +1,4 @@
-import type { TrackType } from "../data/im-curriculum";
+import { migrateLegacyCourseIds, type TrackType } from "../data/im-curriculum";
 import type { CisCourse } from "./cis-course-api";
 
 export const STORAGE_KEY_TRACK = "ncu_credit_track";
@@ -65,7 +65,9 @@ export function setStoredTrack(track: TrackType): void {
 export function getStoredSelectedCourses(): string[] {
   const raw = safeStorageGet(STORAGE_KEY_SELECTED_COURSES);
   const parsed = safeJsonParse<unknown>(raw, []);
-  return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : [];
+  return Array.isArray(parsed)
+    ? migrateLegacyCourseIds(parsed.filter((item): item is string => typeof item === "string"))
+    : [];
 }
 
 export function setStoredSelectedCourses(courses: readonly string[]): void {
