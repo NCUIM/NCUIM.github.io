@@ -116,6 +116,11 @@ describe("cis-storage service", () => {
       expect(getStoredSelectedCourses()).toEqual(["IM5019", "IM5020"]);
     });
 
+    it("remaps a saved sys-track 智慧醫療 selection to the free elective", () => {
+      setStoredSelectedCourses(["IM5021-s", "IM5008", "IM_FREE"]);
+      expect(getStoredSelectedCourses()).toEqual(["IM_FREE", "IM5008"]);
+    });
+
     it("handles blocked storage without throwing", () => {
       vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
         throw new Error("QuotaExceededError");
