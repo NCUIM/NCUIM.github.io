@@ -107,6 +107,8 @@ describe("NCUIM 115 Master's Curriculum Rules", () => {
   it("should recognize unmatched IM graduate courses as system-track free electives", () => {
     expect(isSystemTrackFreeElectiveCode("IM5033")).toBe(true);
     expect(isSystemTrackFreeElectiveCode("IM6055")).toBe(true);
+    expect(isSystemTrackFreeElectiveCode("IM5021-*")).toBe(true);
+    expect(isSystemTrackFreeElectiveCode("MT6011-A")).toBe(true);
     expect(isSystemTrackFreeElectiveCode("CSIE5001")).toBe(false);
   });
 
