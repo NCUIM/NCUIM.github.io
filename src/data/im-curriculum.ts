@@ -178,9 +178,12 @@ export const SYS_TRACK_FREE_ELECTIVES: readonly CurriculumCourse[] = [
   cc(["MT6011-s", "MT6011-MT6019", "企業實習", 3, "上/下", undefined, "管院實習最多認列 3 學分"]),
 ];
 
-/** IM graduate courses not already named in the system-track curriculum count here. */
+/**
+ * IM graduate courses not already named in the system-track curriculum count here.
+ * Accepts bare codes ("IM5021") and CIS class numbers with a section suffix ("IM5021-*", "IM6003-A").
+ */
 export const isSystemTrackFreeElectiveCode = (code: string): boolean =>
-  /^IM[5-7]\d{3}[A-Z*]?$/.test(code) || /^MT601[1-9][A-Z*]?$/.test(code);
+  /^IM[5-7]\d{3}(?:-?[A-Z*])?$/.test(code) || /^MT601[1-9](?:-?[A-Z*])?$/.test(code);
 
 // ── Required-Course Facts (必修事實表) ────────────────────────
 // Single source of truth for which courses are required and when
