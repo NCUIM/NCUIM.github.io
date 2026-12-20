@@ -185,6 +185,20 @@ export const SYS_TRACK_FREE_ELECTIVES: readonly CurriculumCourse[] = [
 export const isSystemTrackFreeElectiveCode = (code: string): boolean =>
   /^IM[5-7]\d{3}(?:-?[A-Z*])?$/.test(code) || /^MT601[1-9](?:-?[A-Z*])?$/.test(code);
 
+// ── Legacy Course Ids (舊版勾選相容) ──────────────────────────
+// Ids that earlier curriculum tables used and later revisions removed. Saved
+// selections are remapped so students keep the credit after a table revision.
+
+/** V115.12.17 dropped 智慧醫療 from the sys elective pool; it now counts as a sys free elective. */
+export const LEGACY_COURSE_ID_MAP: Readonly<Record<string, string>> = {
+  "IM5021-s": "IM_FREE",
+};
+
+/** Replace retired course ids with their current id, keeping order and dropping duplicates. */
+export const migrateLegacyCourseIds = (ids: readonly string[]): string[] => [
+  ...new Set(ids.map((id) => LEGACY_COURSE_ID_MAP[id] ?? id)),
+];
+
 // ── Required-Course Facts (必修事實表) ────────────────────────
 // Single source of truth for which courses are required and when
 // (common scope) or for which track (mgmt/sys). Derived from the
