@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, within } from "@testing-library/react";
 import React from "react";
 import PwaInstallPrompt, {
   checkIsStandalone,
@@ -166,7 +166,9 @@ describe("PwaInstallPrompt Component and PWA Utilities", () => {
       expect(screen.getByTestId("pwa-install-banner")).toBeDefined();
       expect(screen.getByText("安裝 CIM-Life")).toBeDefined();
       expect(screen.getByText(/點擊分享/)).toBeDefined();
-      expect(screen.queryByText("安裝")).toBeNull();
+      const buttons = within(screen.getByTestId("pwa-install-banner")).getAllByRole("button");
+      expect(buttons).toHaveLength(1);
+      expect(buttons[0].getAttribute("aria-label")).toBe("稍後再說");
     });
 
     it("does not render on iOS when already in standalone mode", () => {
