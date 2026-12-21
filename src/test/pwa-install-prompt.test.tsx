@@ -131,7 +131,46 @@ describe("PwaInstallPrompt Component and PWA Utilities", () => {
   });
 
   describe("PwaInstallPrompt UI and User Interactions", () => {
-    it("does not render when user is already in standalone mode", () => {
+    const IOS_SAFARI_UA =
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1";
+    const DESKTOP_CHROME_UA =
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+
+    const setUserAgent = (value: string) => {
+      Object.defineProperty(navigator, "userAgent", { value, configurable: true });
+    };
+
+    it("leaves beforeinstallprompt alone so Chromium shows its native install UI", () => {
+      setUserAgent(DESKTOP_CHROME_UA);
+      render(<PwaInstallPrompt />);
+
+      const fakeEvent = new Event("beforeinstallprompt", { cancelable: true });
+      act(() => {
+        window.dispatchEvent(fakeEvent);
+      });
+
+      expect(fakeEvent.defaultPrevented).toBe(false);
+      expect(screen.queryByTestId("pwa-install-banner")).toBeNull();
+    });
+
+    it("does not render a custom banner on non-iOS browsers", () => {
+      setUserAgent(DESKTOP_CHROME_UA);
+      render(<PwaInstallPrompt />);
+      expect(screen.queryByTestId("pwa-install-banner")).toBeNull();
+    });
+
+    it("renders the Add to Home Screen hint on iOS without an install button", () => {
+      setUserAgent(IOS_SAFARI_UA);
+      render(<PwaInstallPrompt />);
+
+      expect(screen.getByTestId("pwa-install-banner")).toBeDefined();
+      expect(screen.getByText("安裝 CIM-Life")).toBeDefined();
+      expect(screen.getByText(/點擊分享/)).toBeDefined();
+      expect(screen.queryByText("安裝")).toBeNull();
+    });
+
+    it("does not render on iOS when already in standalone mode", () => {
+      setUserAgent(IOS_SAFARI_UA);
       Object.defineProperty(navigator, "standalone", {
         value: true,
         configurable: true,
@@ -140,143 +179,43 @@ describe("PwaInstallPrompt Component and PWA Utilities", () => {
       expect(screen.queryByTestId("pwa-install-banner")).toBeNull();
     });
 
-    it("does not render when dismissal cooldown is active", () => {
+    it("does not render on iOS when dismissal cooldown is active", () => {
+      setUserAgent(IOS_SAFARI_UA);
       localStorage.setItem(DISMISSED_STORAGE_KEY, (Date.now() + 100000).toString());
       render(<PwaInstallPrompt />);
       expect(screen.queryByTestId("pwa-install-banner")).toBeNull();
     });
 
-    it("renders prompt when beforeinstallprompt event is dispatched and handles accepted install click", async () => {
+    it("hides the iOS hint and sets a 7-day cooldown when dismissed", () => {
+      setUserAgent(IOS_SAFARI_UA);
       render(<PwaInstallPrompt />);
-      expect(screen.queryByTestId("pwa-install-banner")).toBeNull();
-
-      const promptMock = vi.fn().mockResolvedValue(undefined);
-      const fakeEvent = new Event("beforeinstallprompt") as any;
-      fakeEvent.prompt = promptMock;
-      fakeEvent.userChoice = Promise.resolve({ outcome: "accepted", platform: "web" });
-
-      act(() => {
-        window.dispatchEvent(fakeEvent);
-      });
-
-      expect(screen.getByTestId("pwa-install-banner")).toBeDefined();
-      expect(screen.getByText("安裝 CIM-Life")).toBeDefined();
-
-      const installButton = screen.getByText("安裝");
-      await act(async () => {
-        fireEvent.click(installButton);
-      });
-
-      expect(promptMock).toHaveBeenCalled();
-      expect(screen.queryByTestId("pwa-install-banner")).toBeNull();
-    });
-
-    it("hides banner when install choice is dismissed by user in native prompt", async () => {
-      render(<PwaInstallPrompt />);
-
-      const promptMock = vi.fn().mockResolvedValue(undefined);
-      const fakeEvent = new Event("beforeinstallprompt") as any;
-      fakeEvent.prompt = promptMock;
-      fakeEvent.userChoice = Promise.resolve({ outcome: "dismissed", platform: "web" });
-
-      act(() => {
-        window.dispatchEvent(fakeEvent);
-      });
-
-      expect(screen.getByTestId("pwa-install-banner")).toBeDefined();
-
-      const installButton = screen.getByText("安裝");
-      await act(async () => {
-        fireEvent.click(installButton);
-      });
-
-      expect(promptMock).toHaveBeenCalled();
-      expect(screen.queryByTestId("pwa-install-banner")).toBeNull();
-    });
-
-    it("hides banner and sets 7-day cooldown when dismiss button is clicked", () => {
-      render(<PwaInstallPrompt />);
-
-      const fakeEvent = new Event("beforeinstallprompt") as any;
-      fakeEvent.prompt = vi.fn();
-      fakeEvent.userChoice = Promise.resolve({ outcome: "dismissed" });
-
-      act(() => {
-        window.dispatchEvent(fakeEvent);
-      });
 
       const before = Date.now();
-      const dismissButton = screen.getByTitle("稍後再說");
       act(() => {
-        fireEvent.click(dismissButton);
+        fireEvent.click(screen.getByTitle("稍後再說"));
       });
 
       expect(screen.queryByTestId("pwa-install-banner")).toBeNull();
       const stored = localStorage.getItem(DISMISSED_STORAGE_KEY);
       expect(stored).not.toBeNull();
       const storedTimestamp = Number.parseInt(stored!, 10);
-      const expectedTimestamp = before + DISMISS_DURATION_MS;
-      expect(Math.abs(storedTimestamp - expectedTimestamp)).toBeLessThan(2000);
+      expect(Math.abs(storedTimestamp - (before + DISMISS_DURATION_MS))).toBeLessThan(2000);
     });
 
-    it("hides banner when appinstalled event fires", () => {
+    it("hides the iOS hint when another tab records a dismissal", () => {
+      setUserAgent(IOS_SAFARI_UA);
       render(<PwaInstallPrompt />);
-
-      const fakeEvent = new Event("beforeinstallprompt") as any;
-      fakeEvent.prompt = vi.fn();
-      fakeEvent.userChoice = Promise.resolve({ outcome: "accepted" });
-
-      act(() => {
-        window.dispatchEvent(fakeEvent);
-      });
-
       expect(screen.getByTestId("pwa-install-banner")).toBeDefined();
 
-      act(() => {
-        window.dispatchEvent(new Event("appinstalled"));
-      });
-
-      expect(screen.queryByTestId("pwa-install-banner")).toBeNull();
-    });
-
-    it("hides banner when storage event indicates dismissal from another tab", () => {
-      render(<PwaInstallPrompt />);
-
-      const fakeEvent = new Event("beforeinstallprompt") as any;
-      fakeEvent.prompt = vi.fn();
-      fakeEvent.userChoice = Promise.resolve({ outcome: "dismissed" });
-
-      act(() => {
-        window.dispatchEvent(fakeEvent);
-      });
-
-      expect(screen.getByTestId("pwa-install-banner")).toBeDefined();
-
-      // Simulate another tab dismissing the banner
-      localStorage.setItem(DISMISSED_STORAGE_KEY, (Date.now() + DISMISS_DURATION_MS).toString());
+      const until = (Date.now() + DISMISS_DURATION_MS).toString();
+      localStorage.setItem(DISMISSED_STORAGE_KEY, until);
       act(() => {
         window.dispatchEvent(
-          new StorageEvent("storage", {
-            key: DISMISSED_STORAGE_KEY,
-            newValue: (Date.now() + DISMISS_DURATION_MS).toString(),
-          })
+          new StorageEvent("storage", { key: DISMISSED_STORAGE_KEY, newValue: until })
         );
       });
 
       expect(screen.queryByTestId("pwa-install-banner")).toBeNull();
-    });
-
-    it("renders iOS Safari instruction text on iOS devices", () => {
-      Object.defineProperty(navigator, "userAgent", {
-        value: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1",
-        configurable: true,
-      });
-
-      render(<PwaInstallPrompt />);
-
-      expect(screen.getByTestId("pwa-install-banner")).toBeDefined();
-      expect(screen.getByText(/點擊分享/)).toBeDefined();
-      expect(screen.queryByText("安裝")).toBeNull(); // iOS doesn't have programmatic install button
     });
   });
 });
