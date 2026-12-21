@@ -69,6 +69,15 @@ describe("matchCisToCurriculum", () => {
     expect(ids).not.toContain("IM_FREE");
   });
 
+  // V115.12.17 added 智慧型資訊系統 to the sys elective pool and dropped 智慧醫療 from it.
+  it.each([
+    { classNo: "IM7082-*", name: "智慧型資訊系統", expected: ["IM7082"] },
+    { classNo: "IM5021", name: "智慧醫療", expected: ["IM_FREE"] },
+    { classNo: "IM5021-*", name: "智慧醫療", expected: ["IM_FREE"] },
+  ])("maps synced $name ($classNo) on the sys track to $expected", ({ classNo, name, expected }) => {
+    expect(matchCisToCurriculum([mkCis({ classNo, name })], TRACK_CONFIGS.sys, "sys")).toEqual(expected);
+  });
+
   it("returns an empty list when nothing matches", () => {
     const cis = mkCis({ classNo: "LA1001", name: "大一國文" });
     const ids = matchCisToCurriculum([cis], TRACK_CONFIGS.sys, "sys");
