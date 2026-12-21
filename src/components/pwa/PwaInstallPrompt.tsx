@@ -1,15 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { IonIcon, IonButton } from "@ionic/react";
-import { downloadOutline, closeOutline, shareOutline } from "ionicons/icons";
-
-export interface BeforeInstallPromptEvent extends Event {
-  readonly platforms: string[];
-  readonly userChoice: Promise<{
-    outcome: "accepted" | "dismissed";
-    platform: string;
-  }>;
-  prompt(): Promise<void>;
-}
+import { IonIcon } from "@ionic/react";
+import { closeOutline, shareOutline } from "ionicons/icons";
 
 export const DISMISSED_STORAGE_KEY = "pwa_install_dismissed_until";
 export const DISMISS_DURATION_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
@@ -49,25 +40,16 @@ export const checkIsIos = (): boolean => {
 export const checkIsIosSafari = checkIsIos;
 
 export const PwaInstallPrompt: React.FC = () => {
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showPrompt, setShowPrompt] = useState<boolean>(false);
-  const [isIosGuide, setIsIosGuide] = useState<boolean>(false);
 
   useEffect(() => {
-    if (checkIsStandalone() || checkIsDismissed()) {
+    // Chromium browsers show their own install UI (address-bar icon,
+    // Android mini-infobar) as long as we do not call preventDefault() on
+    // beforeinstallprompt. Only iOS lacks a built-in prompt, so the manual
+    // "Add to Home Screen" hint is limited to iOS.
+    if (!checkIsIos() || checkIsStandalone() || checkIsDismissed()) {
       return;
     }
-
-    const handleBeforeInstallPrompt = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-      setShowPrompt(true);
-    };
-
-    const handleAppInstalled = () => {
-      setShowPrompt(false);
-      setDeferredPrompt(null);
-    };
 
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === DISMISSED_STORAGE_KEY && checkIsDismissed()) {
@@ -75,30 +57,13 @@ export const PwaInstallPrompt: React.FC = () => {
       }
     };
 
-    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
-    window.addEventListener("appinstalled", handleAppInstalled);
     window.addEventListener("storage", handleStorageChange);
-
-    if (checkIsIos()) {
-      setIsIosGuide(true);
-      setShowPrompt(true);
-    }
+    setShowPrompt(true);
 
     return () => {
-      window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
-      window.removeEventListener("appinstalled", handleAppInstalled);
       window.removeEventListener("storage", handleStorageChange);
     };
   }, []);
-
-  const handleInstallClick = async () => {
-    if (deferredPrompt) {
-      await deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      setShowPrompt(false);
-      setDeferredPrompt(null);
-    }
-  };
 
   const handleDismiss = () => {
     try {
@@ -131,7 +96,7 @@ export const PwaInstallPrompt: React.FC = () => {
         borderRadius: "var(--ncu-radius-lg, 14px)",
         border: "1px solid var(--ncu-border, #e2e8f0)",
         boxShadow: "0 8px 24px rgba(0, 0, 0, 0.12)",
-        padding: isIosGuide ? "10px 14px" : "8px 12px",
+        padding: "10px 14px",
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
@@ -161,40 +126,22 @@ export const PwaInstallPrompt: React.FC = () => {
           >
             安裝 CIM-Life
           </div>
-          {isIosGuide && (
-            <div
-              style={{
-                fontSize: 11.5,
-                color: "var(--ncu-muted, #64748b)",
-                lineHeight: 1.3,
-                marginTop: 2,
-              }}
-            >
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
-                點擊分享 <IonIcon icon={shareOutline} style={{ fontSize: 13 }} /> ➔ 加入主畫面
-              </span>
-            </div>
-          )}
+          <div
+            style={{
+              fontSize: 11.5,
+              color: "var(--ncu-muted, #64748b)",
+              lineHeight: 1.3,
+              marginTop: 2,
+            }}
+          >
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+              點擊分享 <IonIcon icon={shareOutline} style={{ fontSize: 13 }} /> ➔ 加入主畫面
+            </span>
+          </div>
         </div>
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
-        {!isIosGuide && (
-          <IonButton
-            size="small"
-            onClick={handleInstallClick}
-            style={{
-              fontWeight: 600,
-              fontSize: 12.5,
-              height: 32,
-              margin: 0,
-            }}
-          >
-            <IonIcon slot="start" icon={downloadOutline} />
-            安裝
-          </IonButton>
-        )}
-
         <button
           type="button"
           onClick={handleDismiss}
